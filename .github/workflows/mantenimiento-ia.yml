@@ -1,0 +1,130 @@
+name: Mantenimiento con IA (opcional)
+
+# No hace nada hasta que añadas el secreto ANTHROPIC_API_KEY (API de pago, aparte de claude.ai).
+# Propone cambios en una rama aparte. Nada se publica hasta que tú lo aceptes.
+
+on:
+  schedule:
+    - cron: '43 6 1,15 * *'   # días 1 y 15 de cada mes
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  proponer:
+    name: Pedir cambios a Claude
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      hay: ${{ steps.parche.outputs.hay }}
+    steps:
+      - name: ¿Hay clave?
+        id: clave
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then echo "si=1" >> "$GITHUB_OUTPUT"; else echo "Sin ANTHROPIC_API_KEY: no se hace nada." >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/checkout@v6
+        if: steps.clave.outputs.si
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        if: steps.clave.outputs.si
+        with:
+          node-version: 22
+      - run: npm install -g @anthropic-ai/claude-code@2
+        if: steps.clave.outputs.si
+      - name: Pedidos aprobados por el dueño
+        if: steps.clave.outputs.si
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .pedidos
+          gh issue list --repo "$GITHUB_REPOSITORY" --state open --label aprobado --limit 3 --json number,title,body > .pedidos/pedidos.json
+      - name: Claude
+        if: steps.clave.outputs.si
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          set -o pipefail
+          claude -p "$(cat .github/mantenimiento.md)" \
+            --model sonnet \
+            --tools "Read,Edit,Write,Glob,Grep" \
+            --allowedTools "Edit(./src/**)" \
+            --disallowedTools "Read(//proc/**)" "Read(//sys/**)" "Read(//etc/**)" \
+            --permission-mode dontAsk \
+            --strict-mcp-config \
+            --max-turns 40 \
+            --max-budget-usd 1 | tee resumen.txt
+      - name: Guardar solo los cambios de src/
+        id: parche
+        if: steps.clave.outputs.si
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          git add -- src
+          git diff --cached --binary > cambios.patch
+          if grep -qF -- "$ANTHROPIC_API_KEY" cambios.patch resumen.txt; then echo "La clave aparece en la salida: se descarta todo."; exit 1; fi
+          if [ -s cambios.patch ]; then echo "hay=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@v4
+        if: steps.parche.outputs.hay
+        with:
+          name: parche
+          path: |
+            cambios.patch
+            resumen.txt
+
+  probar:
+    name: Probar la propuesta
+    needs: proponer
+    if: needs.proponer.outputs.hay
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: parche
+          path: ${{ runner.temp }}/parche
+      - run: git apply "$RUNNER_TEMP/parche/cambios.patch"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: python3 tests/run.py
+
+  entregar:
+    name: Dejar la propuesta para revisar
+    needs: [proponer, probar]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v4
+        with:
+          name: parche
+          path: ${{ runner.temp }}/parche
+      - name: Subir la rama y avisar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rama="ia/mantenimiento-$GITHUB_RUN_ID"
+          git config user.name "mantenimiento-ia"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$rama"
+          git apply --index "$RUNNER_TEMP/parche/cambios.patch"
+          git commit -m "Propuesta de mantenimiento automático"
+          git push origin "$rama"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$rama?expand=1"
+          printf 'Las pruebas obligatorias pasan. Revisa los cambios y, si te gustan, crea y acepta el pull request:\n\n%s\n\n---\n\n' "$url" > cuerpo.md
+          head -c 3000 "$RUNNER_TEMP/parche/resumen.txt" >> cuerpo.md
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Propuesta de mejora automática para revisar" --body-file cuerpo.md

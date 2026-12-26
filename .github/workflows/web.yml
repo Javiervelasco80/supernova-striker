@@ -1,0 +1,76 @@
+name: Web y revisión
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '17 6 * * 1'   # revisión semanal: lunes 06:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web
+  cancel-in-progress: false
+
+jobs:
+  revisar:
+    name: Construir y probar
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    outputs:
+      avisos: ${{ steps.pruebas.outputs.avisos }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Pruebas
+        id: pruebas
+        run: python3 tests/run.py
+      - run: rm -f dist/fragment.html
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  publicar:
+    name: Publicar en GitHub Pages
+    needs: revisar
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  avisar:
+    name: Avisar de fallos
+    needs: [revisar, publicar]
+    if: always() && (needs.revisar.result == 'failure' || needs.publicar.result == 'failure' || needs.revisar.outputs.avisos != '')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - name: Abrir o actualizar la incidencia
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          PRUEBAS: ${{ needs.revisar.result }}
+          PUBLICACION: ${{ needs.publicar.result }}
+          AVISOS: ${{ needs.revisar.outputs.avisos }}
+        run: |
+          title="Revisión automática: hay fallos"
+          body=$(printf 'La revisión ha encontrado problemas.\n\n- Construir y probar: %s\n- Publicar: %s\n- Pruebas de aviso con fallos: %s\n\nDetalle: %s' "$PRUEBAS" "$PUBLICACION" "${AVISOS:-ninguna}" "$RUN_URL")
+          num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$num" ]; then
+            gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body "$body"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "$body"
+          fi
