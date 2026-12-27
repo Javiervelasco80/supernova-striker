@@ -75,7 +75,7 @@ const wait=(p,ms)=>p.waitForTimeout(ms);
   await p.click('#rep-text');await p.keyboard.type('El balón se atasca wasd',{delay:10});
   ok(await p.inputValue('#rep-text')==='El balón se atasca wasd','se puede escribir sin que se mueva el foco');
   const full1=await p.inputValue('#rep-full');
-  ok(full1.includes('v7.0')&&full1.includes('El balón se atasca')&&full1.includes('Errores guardados:\n- ninguno'),'el informe lleva versión, descripción y errores');
+  ok(/ v\d+\.\d+/.test(full1)&&full1.includes('El balón se atasca')&&full1.includes('Errores guardados:\n- ninguno'),'el informe lleva versión, descripción y errores');
   ok(await p.isHidden('#btn-rep-gh'),'fuera de la web alojada no ofrece enviar a GitHub');
   await p.click('#btn-rep-copy');await wait(p,200);
   ok(await p.evaluate(async()=>(await navigator.clipboard.readText()).includes('El balón se atasca')),'copia el informe');
@@ -84,16 +84,21 @@ const wait=(p,ms)=>p.waitForTimeout(ms);
 
   console.log('C. recuperación ante errores');
   await p.click('#btn-quick');await wait(p,150);await p.click('#btn-sel-go');await wait(p,700);
+  /* se espera a que ocurra, no un tiempo fijo; si no ocurre, se anota qué estaba haciendo el juego */
+  const until=(fn,arg)=>p.waitForFunction(fn,arg,{timeout:20000,polling:200}).catch(()=>{});
+  const diag=()=>p.evaluate(()=>new Promise(res=>{let f=0,on=true;const tick=()=>{f++;if(on)requestAnimationFrame(tick);};requestAnimationFrame(tick);
+    setTimeout(()=>{on=false;res(JSON.stringify({fps:f,scr,paused,state:W&&W.state,t:W&&+W.t.toFixed(2),g3:G3.on,errores:ERRORS.slice(-3).map(e=>e.msg+' x'+e.n)}));},1000);}));
   if(THREE){
     await p.evaluate(()=>{const r=render;window.render=dt=>{if(G3.on)throw new Error('fallo gráfico de prueba');r(dt);};});
-    await wait(p,800);s=await S(p);
-    const t0=s.t;await wait(p,500);s=await S(p);
-    ok(s.g3===false&&s.scr==='play'&&s.t>t0,'un fallo 3D pasa a 2D y el partido sigue');
+    await until(()=>!G3.on);
+    const t0=(await S(p)).t;await until(t=>W&&W.t>t,t0);s=await S(p);
+    const goes=s.g3===false&&s.scr==='play'&&s.t>t0;
+    ok(goes,'un fallo 3D pasa a 2D y el partido sigue'+(goes?'':' '+await diag()));
     ok(await p.evaluate(()=>localStorage.getItem('ss_gfx')!=='0'&&localStorage.getItem('ss_gfx')!=='2d'),'no cambia la preferencia guardada');
   }
   await p.evaluate(()=>{window.__step=step;window.step=()=>{throw new Error('fallo de simulación de prueba');};});
-  await wait(p,1500);s=await S(p);
-  ok(s.scr==='title','si el partido se rompe, vuelve al menú en vez de congelarse');
+  await until(()=>scr==='title');s=await S(p);
+  ok(s.scr==='title','si el partido se rompe, vuelve al menú en vez de congelarse'+(s.scr==='title'?'':' '+await diag()));
   ok((await p.textContent('#toast')).includes('Algo ha fallado'),'avisa al jugador');
   await p.evaluate(()=>{window.step=window.__step;});
   await p.reload();await wait(p,600);

@@ -1,5 +1,5 @@
 /* ===== ui 4: reto de la semana, informe de fallos y recuperación ante errores ===== */
-var VERSION='7.0';
+var VERSION='7.1';
 var REPO_URL='https://github.com/Javiervelasco80/supernova-striker';
 
 /* ---------- reto de la semana ---------- */

@@ -25,7 +25,8 @@ function kickBall(w,p,vx,vy,vz,kind,target){
     b.ast=c;
   }else if(kind!=='head')b.ast=null;
   releaseBall(w);
-  b.x=p.x+vx/sp*12;b.y=p.y+vy/sp*12;b.z=0;
+  /* sale 12 px por delante, pero nunca ya pasada la línea de fondo: si no, el cruce no se detecta */
+  b.x=clamp(p.x+vx/sp*12,0,PL);b.y=p.y+vy/sp*12;b.z=0;
   b.vx=vx;b.vy=vy;b.vz=vz;
   b.lastTeam=p.team;b.lastP=p;b.target=target||null;b.kind=kind;b.curve=0;b.protect=0;b.gkSkip=0;b.super=null;
   p.kickT=0.32;p.an=1;p.anT=0.28;p.face=Math.atan2(vy,vx);p.holdT=0;p.forceShot=false;
@@ -393,7 +394,7 @@ function crossLine(w,side){
   var b=w.ball,yAt=b.y,z=b.z,defTeam=side,dr=side===0?1:-1,gx=side===0?0:PL;
   if(yAt>GY0&&yAt<GY1&&z<GH+3){
     if(Math.abs(yAt-GY0)<3.5||Math.abs(yAt-GY1)<3.5){
-      b.x=gx+dr*2;b.vx=-b.vx*0.5;b.vy=b.vy*0.6+(yAt<GC?-1:1)*40;b.owner=null;emit(w,'post',{});return;
+      b.x=gx+dr*2;b.vx=-b.vx*0.5;b.vy=b.vy*0.6+(yAt<GC?-1:1)*40;releaseBall(w);emit(w,'post',{});return;
     }
     if(z>GH-3){b.x=gx+dr*2;b.vx=-b.vx*0.45;b.vz=-Math.abs(b.vz)*0.4-20;emit(w,'post',{});return;}
     scoreGoal(w,side);return;
