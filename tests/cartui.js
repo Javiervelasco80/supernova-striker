@@ -11,7 +11,9 @@ const PADINIT = () => {
   window.__pad = { connected: false, id: 'Xbox 360 Controller (XInput STANDARD GAMEPAD)', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
   navigator.getGamepads = () => window.__pad.connected ? [{ connected: true, mapping: 'standard', id: window.__pad.id, axes: window.__pad.axes, buttons: window.__pad.buttons, vibrationActuator: null }] : [null];
 };
-const pad = async (p, b, ms = 110) => { await p.evaluate(b => { __pad.buttons[b].pressed = true; }, b); await wait(p, ms); await p.evaluate(b => { __pad.buttons[b].pressed = false; }, b); await wait(p, 100); };
+/* el mando se lee una vez por fotograma: se espera a que el juego vea tanto la pulsación como la suelta */
+const frames = p => p.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+const pad = async (p, b, ms = 110) => { await p.evaluate(b => { __pad.buttons[b].pressed = true; }, b); await frames(p); await wait(p, ms); await p.evaluate(b => { __pad.buttons[b].pressed = false; }, b); await frames(p); await wait(p, 100); };
 const foc = p => p.evaluate(() => { const a = document.activeElement; return a && a !== document.body ? (a.id || a.dataset.act || (a.className + ':' + (a.dataset.g || '') + (a.dataset.i || ''))) + (a.dataset.k ? '|' + a.dataset.k : '') : ''; });
 const S = p => p.evaluate(() => ({ scr, tab: cst.tab, car: !!car, kind: car && car.kind, md: car && car.md, phase: car && car.phase, season: car && car.season }));
 const click = (p, sel) => p.click(sel);
