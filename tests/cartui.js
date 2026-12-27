@@ -289,8 +289,11 @@ const waitEnd = p => p.waitForFunction(() => !document.getElementById('o-end').h
   ok(await foc(p) === 'btn-ch-play', 'foco en Jugar partido');
   await pad(p, 13);
   ok((await foc(p)).split('|')[0] === 'tab', 'cruceta abajo desde Jugar partido llega a las pestañas: ' + await foc(p));
+  /* en qué pestaña cae el foco depende del ancho de la letra: se comprueba que pasa a la de su derecha */
+  const tabs = await p.$$eval('#ch-tabs [data-k]', els => els.map(e => e.dataset.k));
+  const next = tabs[tabs.indexOf((await foc(p)).split('|')[1]) + 1];
   await pad(p, 15); await pad(p, 0); await wait(p, 100);
-  ok((await S(p)).scr === 'chub' && (await S(p)).tab === 'plantilla', 'derecha + A cambia a la pestaña Plantilla: ' + JSON.stringify(await S(p)));
+  ok(!!next && (await S(p)).scr === 'chub' && (await S(p)).tab === next, 'derecha + A cambia a la pestaña siguiente (' + next + '): ' + JSON.stringify(await S(p)));
   ok(/tab/.test(await foc(p)), 'el foco se mantiene en la pestaña tras re-pintar: ' + await foc(p));
   await p.evaluate(() => { document.getElementById('btn-ch-sim').focus(); }); await pad(p, 0); await wait(p, 400);
   ok(await p.evaluate(() => !document.getElementById('o-end').hidden), 'A en Simular muestra el resultado');
