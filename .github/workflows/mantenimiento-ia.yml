@@ -28,15 +28,15 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           if [ -n "$ANTHROPIC_API_KEY" ]; then echo "si=1" >> "$GITHUB_OUTPUT"; else echo "Sin ANTHROPIC_API_KEY: no se hace nada." >> "$GITHUB_STEP_SUMMARY"; fi
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: steps.clave.outputs.si
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: steps.clave.outputs.si
         with:
-          node-version: 22
-      - run: npm install -g @anthropic-ai/claude-code@2
+          node-version: 24
+      - run: npm install -g @anthropic-ai/claude-code@2.1.352
         if: steps.clave.outputs.si
       - name: Pedidos aprobados por el dueño
         if: steps.clave.outputs.si
@@ -70,7 +70,7 @@ jobs:
           git diff --cached --binary > cambios.patch
           if grep -qF -- "$ANTHROPIC_API_KEY" cambios.patch resumen.txt; then echo "La clave aparece en la salida: se descarta todo."; exit 1; fi
           if [ -s cambios.patch ]; then echo "hay=1" >> "$GITHUB_OUTPUT"; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: steps.parche.outputs.hay
         with:
           name: parche
@@ -85,18 +85,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: parche
           path: ${{ runner.temp }}/parche
       - run: git apply "$RUNNER_TEMP/parche/cambios.patch"
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
-      - run: npm install --no-audit --no-fund
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - run: python3 tests/run.py
 
@@ -108,8 +108,8 @@ jobs:
       contents: write
       issues: write
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: parche
           path: ${{ runner.temp }}/parche

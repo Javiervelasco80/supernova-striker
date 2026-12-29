@@ -22,6 +22,7 @@ REQUIRED = [
     ('cartest.js', ['TODO OK']),
     ('weekstress.js', None),
     ('weektest.js', None),
+    ('segtest.js', ['TODO OK']),
 ]
 ADVISORY = [
     ('inputtest.js', ['TODO OK']),
@@ -42,13 +43,14 @@ def prepare():
         f.write(fragment)
     # las pruebas de interfaz usan el modo 2D: son repetibles y no dependen de la red
     with open(os.path.join(WORK, 'index.html'), 'w', encoding='utf8') as f:
-        f.write(re.sub(r'<script src="https://cdnjs[^"]*three[^"]*"></script>', '', fragment))
+        f.write(re.sub(r'<script src="https://cdnjs[^"]*three[^"]*"[^>]*></script>', '', fragment))
 
 
 def run(name, expected):
     env = dict(os.environ)
     if name == 'weektest.js':
         env['PAGE'] = os.path.join(WORK, 'con3d.html')
+    if name in ('weektest.js', 'segtest.js'):
         three = os.path.join(ROOT, 'node_modules', 'three', 'build', 'three.min.js')
         if os.path.exists(three):
             env.setdefault('THREE_JS', three)

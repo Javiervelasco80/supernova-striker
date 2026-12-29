@@ -1,8 +1,8 @@
 <title>Supernova Striker</title>
 <meta name="claude:search" content="Juego de fútbol arcade en 3D en el navegador, estilo FIFA con poderes de anime: once contra once, pases, disparos cargados, entradas, porteros y supertécnicas con cinemáticas. Incluye partido rápido, reto de la semana (equipo invitado y reglas nuevas cada lunes), Copa de cuatro equipos originales, modo Carrera como mánager o como jugador, repeticiones de los goles, banda sonora original e informe de fallos. Se juega con teclado, mando o pantalla táctil.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
+/*FONTS*/
 /* Concepto: noche de estadio, estallido de rayos detrás de menús de cristal oscuro; el oro marca la acción principal. */
 :root{
   --bg:#070a18; --bg2:#0d1230; --panel:#111838; --panel2:#18204a; --line:#2a3566;
@@ -407,7 +407,7 @@ body[data-scr="menu"] #toast{top:auto;bottom:12px}
         <div class="cpanel" id="car-bk" hidden>
           <p>El guardado vive en este navegador. Copia el código para guardarlo aparte o pasarlo a otro dispositivo, y pégalo aquí para recuperarlo.</p>
           <textarea id="car-code" rows="3" spellcheck="false" autocomplete="off" aria-label="Código de guardado" placeholder="Pega aquí un código que empiece por SS1."></textarea>
-          <div class="row"><button class="btn sm" type="button" data-act="bk-exp">Copiar mi código</button><button class="btn sm" type="button" data-act="bk-imp">Cargar código</button></div>
+          <div class="row"><button class="btn sm" type="button" data-act="bk-exp">Copiar mi código</button><button class="btn sm" id="car-imp" type="button" data-act="bk-imp">Cargar código</button><button class="btn sm" id="car-undo" type="button" data-act="bk-undo" hidden>Recuperar la anterior</button></div>
         </div>
       </div>
       <div class="row"><button class="btn" id="btn-car-back" type="button" data-act="back">Volver</button><button class="btn sm" type="button" data-act="bk-toggle">Copia de seguridad</button></div>
@@ -505,6 +505,7 @@ body[data-scr="menu"] #toast{top:auto;bottom:12px}
       <div class="card">
         <h2>Informe de fallo</h2>
         <p class="hint">Cuenta qué ha pasado. El informe lleva tu navegador y los errores que haya guardado el juego. Nada se envía solo.</p>
+        <p class="hint" id="rep-public" hidden><b>Si lo envías en GitHub será público:</b> cualquiera podrá leerlo, junto a tu nombre de usuario.</p>
         <textarea id="rep-text" rows="2" aria-label="Qué ha pasado" placeholder="Ej.: el balón se quedó parado en la esquina"></textarea>
         <textarea id="rep-full" rows="5" readonly aria-label="Informe completo"></textarea>
         <div class="row"><button class="btn" id="btn-rep-close" type="button">Cerrar</button><button class="btn main" id="btn-rep-copy" type="button">Copiar informe</button><a class="btn" id="btn-rep-gh" target="_blank" rel="noopener" hidden>Enviar en GitHub</a></div>
@@ -517,7 +518,7 @@ body[data-scr="menu"] #toast{top:auto;bottom:12px}
 <script>
 /*LOGIC*/
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" integrity="sha512-dLxUelApnYxpLt6K2iomGngnHO83iUvZytA3YjDUCjT0HDOHKXnVYdf3hU4JjM8uEhxf9nD1/ey98U3t2vZ0qQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
 /*RENDER*/
 </script>

@@ -72,12 +72,20 @@ function gameError(e,where){
   }
   if(errTimes.length>=4){errTimes=[];paused=false;go('title');toast('Algo ha fallado. Pulsa «¿Algo falla?» para ver el informe');}
 }
+/* solo navegador y sistema, no la cadena completa: el informe puede acabar publicado */
+function browserShort(){
+  var u=navigator.userAgent||'',b=u.match(/(Edg|EdgA|EdgiOS|OPR|SamsungBrowser|Firefox|FxiOS|CriOS|Chrome)\/(\d+)/),s=u.match(/Version\/(\d+).*Safari/);
+  var N={Edg:'Edge',EdgA:'Edge',EdgiOS:'Edge',OPR:'Opera',SamsungBrowser:'Samsung Internet',FxiOS:'Firefox',CriOS:'Chrome'};
+  var nav=b?(N[b[1]]||b[1])+' '+b[2]:s?'Safari '+s[1]:'otro';
+  var os=/Android/.test(u)?'Android':/iPhone|iPad|iPod/.test(u)?'iOS':/Windows/.test(u)?'Windows':/CrOS/.test(u)?'ChromeOS':/Mac OS X/.test(u)?'macOS':/Linux/.test(u)?'Linux':'otro';
+  return nav+' · '+os;
+}
 function reportText(){
   var d=$('rep-text').value.trim();
   return 'Supernova Striker v'+VERSION+'\n'+
     'Qué ha pasado: '+(d||'(sin descripción)')+'\n'+
     'Gráficos: '+(G3.on?'3D':'2D')+' · control: '+ui.mode+' · ventana: '+window.innerWidth+'x'+window.innerHeight+'\n'+
-    'Navegador: '+navigator.userAgent+'\n'+
+    'Navegador: '+browserShort()+'\n'+
     'Errores guardados:\n'+(ERRORS.length?ERRORS.map(function(e){return '- '+e.t+' v'+e.v+' ('+e.scr+') '+e.msg+(e.n>1?' x'+e.n:'')+(e.stack?'\n  '+e.stack.replace(/\n/g,'\n  '):'');}).join('\n'):'- ninguno');
 }
 function reportRefresh(){
@@ -89,6 +97,7 @@ function reportOpen(){
   $('o-report').hidden=false;
   /* el envío a GitHub solo tiene sentido en la web alojada */
   $('btn-rep-gh').hidden=!/\.github\.io$/.test(location.hostname); /* solo en Pages: ahí es seguro que el repositorio existe */
+  $('rep-public').hidden=$('btn-rep-gh').hidden;
   reportRefresh();navAuto();
 }
 function reportClose(){$('o-report').hidden=true;navAuto();}

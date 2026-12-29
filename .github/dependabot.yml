@@ -1,0 +1,18 @@
+# Avisa con propuestas de cambio cuando hay versiones nuevas (espera 14 días desde que salen).
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
+    ignore:
+      # Three.js va aparte: saltar de la r128 exige revisar el 3D a mano
+      - dependency-name: three
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14

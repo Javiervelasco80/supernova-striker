@@ -14,7 +14,7 @@ const wait=(p,ms)=>p.waitForTimeout(ms);
     const c=await b.newContext(Object.assign({viewport:{width:1280,height:720}},ctxOpts));
     const p=await c.newPage();
     p.on('pageerror',e=>errs.push(e.message));
-    await p.route('**/three.min.js',r=>THREE?r.fulfill({body:fs.readFileSync(THREE),contentType:'application/javascript'}):r.continue());
+    await p.route('**/three.min.js',r=>THREE?r.fulfill({body:fs.readFileSync(THREE),contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'}}):r.continue());
     await p.route('**/fonts.g*/**',r=>r.abort());
     await p.route('https://javiervelasco80.github.io/**',r=>r.fulfill({body:full,contentType:'text/html; charset=utf-8'}));
     await p.goto(url);await wait(p,600);return p;

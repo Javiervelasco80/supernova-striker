@@ -1,6 +1,6 @@
 /* ===== ui 3: carrera (menú, creación, panel, partidos, temporada y guardado) ===== */
 var car=null,carFx=null,carRep=null,carSimF=false,saveWarned=false;
-var cst={tab:'inicio',bk:false,del:false,pick:null};
+var cst={tab:'inicio',bk:false,del:false,imp:false,pick:null};
 var cm={name:'',club:0,diff:1,half:120};
 var cp={name:'',pos:'FWD',arch:'fin',num:9,sup:'Estrella Fugaz',skin:'#e8b88a',hair:'#c49a55',hs:1,alloc:{},club:0,diff:1,half:120};
 var HAIRS=['#17120f','#3b2618','#6b4226','#c49a55','#d3b273','#9a4a22','#8a5a2e','#b9b7b4'];
@@ -48,6 +48,8 @@ function renderCareerMenu(){
       '<div class="row"><button class="btn main" type="button" data-act="cont">Continuar carrera</button><button class="btn sm" type="button" data-act="del">'+(cst.del?'Pulsa otra vez para borrarla':'Borrar')+'</button></div></div>';
   }else el.innerHTML='';
   $('car-bk').hidden=!cst.bk;
+  $('car-imp').textContent=cst.imp?'Pulsa otra vez para sustituir tu carrera':'Cargar código';
+  $('car-undo').hidden=!carBackupLoad();
 }
 function clickCareer(el,d){
   var a=d.act;
@@ -62,7 +64,7 @@ function clickCareer(el,d){
     if(!cst.del){cst.del=true;sfx('ui');renderCareerMenu();return;}
     cst.del=false;carClear();car=null;toast('Carrera borrada');renderCareerMenu();return;
   }
-  if(a==='bk-toggle'){cst.bk=!cst.bk;sfx('ui');renderCareerMenu();if(cst.bk){var t=$('car-code');if(t&&document.body.dataset.nav!=='1')try{t.focus({preventScroll:true});}catch(er){}}return;}
+  if(a==='bk-toggle'){cst.bk=!cst.bk;cst.imp=false;sfx('ui');renderCareerMenu();if(cst.bk){var t=$('car-code');if(t&&document.body.dataset.nav!=='1')try{t.focus({preventScroll:true});}catch(er){}}return;}
   if(a==='bk-exp'){
     var cur=car||carLoad();
     if(!cur){toast('Aún no tienes ninguna carrera que copiar.');return;}
@@ -74,8 +76,14 @@ function clickCareer(el,d){
   }
   if(a==='bk-imp'){
     var imp=carImport($('car-code').value);
-    if(!imp){toast('Ese código no es válido.');return;}
-    car=imp;carSaveNow();cst.tab='inicio';cst.bk=false;toast('Carrera cargada');go(imp.fired||imp.phase==='done'?'cseason':'chub');return;
+    if(!imp){cst.imp=false;toast('Ese código no es válido.');renderCareerMenu();return;}
+    if(!cst.imp&&carExists()){cst.imp=true;sfx('ui');renderCareerMenu();return;}
+    cst.imp=false;carBackup();car=imp;carSaveNow();cst.tab='inicio';cst.bk=false;toast('Carrera cargada');go(imp.fired||imp.phase==='done'?'cseason':'chub');return;
+  }
+  if(a==='bk-undo'){
+    cst.imp=false;
+    if(!carRestore()){toast('No hay una carrera anterior que recuperar.');return;}
+    car=null;sfx('ui');toast('Carrera anterior recuperada');renderCareerMenu();return;
   }
 }
 
@@ -479,7 +487,8 @@ function cClick(e){
   }
 }
 function careerInit(){
-  $('btn-career').onclick=function(){cst.bk=false;cst.del=false;go('career');};
+  $('btn-career').onclick=function(){cst.bk=false;cst.del=false;cst.imp=false;go('career');};
+  $('car-code').addEventListener('input',function(){if(cst.imp){cst.imp=false;renderCareerMenu();}});
   ['s-career','s-cnewm','s-cnewp','s-chub','s-cseason'].forEach(function(id){$(id).addEventListener('click',cClick);});
   $('cm-name').addEventListener('input',function(){cm.name=cleanName(this.value,16);});
   $('cp-name').addEventListener('input',function(){cp.name=cleanName(this.value,16);});

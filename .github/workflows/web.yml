@@ -22,23 +22,32 @@ jobs:
     outputs:
       avisos: ${{ steps.pruebas.outputs.avisos }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
-      - run: npm install --no-audit --no-fund
+          node-version: 24
+      # exactamente las versiones de package-lock.json y sin ejecutar scripts de instalación
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
       - name: Pruebas
         id: pruebas
         run: python3 tests/run.py
-      - run: rm -f dist/fragment.html
-      - uses: actions/upload-pages-artifact@v4
+
+  empaquetar:
+    # en una máquina limpia y sin instalar nada de npm: lo que se publica sale solo del código del repositorio
+    name: Preparar la web
+    needs: revisar
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: python3 build.py && rm -f dist/fragment.html
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: dist
 
   publicar:
     name: Publicar en GitHub Pages
-    needs: revisar
+    needs: empaquetar
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -48,12 +57,12 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
   avisar:
     name: Avisar de fallos
-    needs: [revisar, publicar]
-    if: always() && (needs.revisar.result == 'failure' || needs.publicar.result == 'failure' || needs.revisar.outputs.avisos != '')
+    needs: [revisar, empaquetar, publicar]
+    if: always() && (needs.revisar.result == 'failure' || needs.empaquetar.result == 'failure' || needs.publicar.result == 'failure' || needs.revisar.outputs.avisos != '')
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -63,11 +72,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           PRUEBAS: ${{ needs.revisar.result }}
+          EMPAQUETADO: ${{ needs.empaquetar.result }}
           PUBLICACION: ${{ needs.publicar.result }}
           AVISOS: ${{ needs.revisar.outputs.avisos }}
         run: |
           title="Revisión automática: hay fallos"
-          body=$(printf 'La revisión ha encontrado problemas.\n\n- Construir y probar: %s\n- Publicar: %s\n- Pruebas de aviso con fallos: %s\n\nDetalle: %s' "$PRUEBAS" "$PUBLICACION" "${AVISOS:-ninguna}" "$RUN_URL")
+          body=$(printf 'La revisión ha encontrado problemas.\n\n- Construir y probar: %s\n- Preparar la web: %s\n- Publicar: %s\n- Pruebas de aviso con fallos: %s\n\nDetalle: %s' "$PRUEBAS" "$EMPAQUETADO" "$PUBLICACION" "${AVISOS:-ninguna}" "$RUN_URL")
           num=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
           if [ -n "$num" ]; then
             gh issue comment "$num" --repo "$GITHUB_REPOSITORY" --body "$body"

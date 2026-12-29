@@ -99,7 +99,7 @@ function showEnd(){
   var pt=s[0].poss+s[1].poss||1;
   $('end-stats').innerHTML=statRow('Posesión',s[0].poss/pt*100,s[1].poss/pt*100,true)+statRow('Disparos',s[0].shots,s[1].shots)+statRow('A puerta',s[0].sot,s[1].sot)+
     statRow('Pases completados',s[0].passOk,s[1].passOk)+statRow('Entradas ganadas',s[0].tackles,s[1].tackles)+statRow('Paradas',s[0].saves,s[1].saves)+statRow('Supertécnicas',s[0].supers,s[1].supers);
-  $('end-goals').innerHTML=W.goals.length?W.goals.map(function(g){return '<li style="--c:'+TEAMS[W.teamIdx[g.team]].c1+'"><b>'+g.min+"'</b> "+g.name+(g.sup?' <em>supertécnica</em>':'')+'</li>';}).join(''):'<li class="none">Sin goles</li>';
+  $('end-goals').innerHTML=W.goals.length?W.goals.map(function(g){return '<li style="--c:'+TEAMS[W.teamIdx[g.team]].c1+'"><b>'+g.min+"'</b> "+esc(g.name)+(g.sup?' <em>supertécnica</em>':'')+'</li>';}).join(''):'<li class="none">Sin goles</li>';
   var inCup=cfg.mode==='cup'&&cup,inCar=cfg.mode==='career'&&car;
   $('btn-end-next').textContent=inCup?'Ver clasificación':'Revancha';$('btn-end-menu').textContent='Menú';
   if(inCar)careerEnd();else $('end-car').hidden=true;
@@ -285,7 +285,12 @@ function initInput(){
 /* ---------- arranque ---------- */
 function init(){
   CV=$('cv');CTX=CV.getContext('2d');
-  try{var sc=JSON.parse(localStorage.getItem('ss_cfg')||'null');if(sc){cfg.diff=sc.diff;cfg.half=sc.half;cfg.replay=sc.replay;}
+  try{var sc=JSON.parse(localStorage.getItem('ss_cfg')||'null');
+    if(sc){ /* solo valores que el juego ofrece; si no, se queda el de serie */
+      if([0,1,2,3].indexOf(sc.diff)>=0)cfg.diff=sc.diff;
+      if([60,120,180].indexOf(sc.half)>=0)cfg.half=sc.half;
+      if(typeof sc.replay==='boolean')cfg.replay=sc.replay;
+    }
     muted=localStorage.getItem('ss_muted')==='1';}catch(e){}
   setMuted(muted);musicLoadPrefs();gfxLoadPrefs();
   window.addEventListener('resize',resize);resize();

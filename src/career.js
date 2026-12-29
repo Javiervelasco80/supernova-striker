@@ -433,17 +433,144 @@ function carSpend(C,k){
   H.a[k]++;H.pts--;return true;
 }
 
+/* ---------- limpieza de partidas guardadas o importadas ----------
+   Un código de guardado puede venir de cualquiera. Por eso la carrera se reconstruye campo a campo:
+   los números solo como números, los textos sin los símbolos < > " ` que sirven para colar HTML y nada de
+   campos desconocidos. Si falta algo imprescindible, la partida entera se rechaza.
+   OJO: si añades un campo a la carrera, añádelo también aquí (tests/segtest.js lo comprueba). */
+function clObj(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
+function clHas(o,k){return typeof k==='string'&&Object.prototype.hasOwnProperty.call(o,k);}
+function clIsNum(v){return typeof v==='number'&&isFinite(v);}
+function clNum(v,min,max,def){return clIsNum(v)?clamp(v,min,max):def;}
+function clInt(v,min,max,def){return clIsNum(v)?clamp(Math.round(v),min,max):def;}
+function clTeam(v){return v===0||v===1||v===2||v===3;}
+function clText(v,max,def){
+  var s=typeof v==='string'?v.replace(/[\u0000-\u001f\u007f<>"`]/g,''):'';
+  return s.trim().slice(0,max)||def;
+}
+function clColor(v,def){return typeof v==='string'&&/^#[0-9a-fA-F]{3,8}$/.test(v)?v:def;}
+function clList(v,max,fn){return (Array.isArray(v)?v.slice(-max):[]).map(fn).filter(function(x){return x!==null;});}
+/* grupo de números: si falta uno, no vale */
+function clNums(v,keys,min,max){
+  if(!clObj(v))return null;
+  var o={},i;
+  for(i=0;i<keys.length;i++){if(!clIsNum(v[keys[i]]))return null;o[keys[i]]=clamp(v[keys[i]],min,max);}
+  return o;
+}
+/* igual, pero lo que falte vale 0 */
+function clCounts(v,keys){
+  var o={};v=clObj(v)?v:{};
+  keys.forEach(function(k){o[k]=clNum(v[k],-1e9,1e9,0);});
+  return o;
+}
+function clPlayer(p){
+  var st=clObj(p)&&clNums(p.st,['spd','sht','pas','def','dri','gk'],0,1);
+  if(!st||!clHas(POSN,p.pos))return null;
+  var o={id:clInt(p.id,0,1e12,0),name:clText(p.name,40,'Jugador'),num:clInt(p.num,0,99,0),pos:p.pos,age:clInt(p.age,10,999,25),st:st,
+    fit:clNum(p.fit,0,100,100),pin:p.pin===1||p.pin===-1?p.pin:0,star:!!p.star,g:clInt(p.g,0,1e6,0),a:clInt(p.a,0,1e6,0),apps:clInt(p.apps,0,1e6,0),
+    skin:clColor(p.skin,SKINS[1]),hair:clColor(p.hair,'#222222'),hs:clInt(p.hs,0,3,0)};
+  if(p.price!==undefined)o.price=clNum(p.price,0,1e6,1);
+  return o;
+}
+var CL_STATS=['apps','g','a','rs','motm','cs','tk'];
+function clHero(H){
+  if(!clObj(H)||!clHas(POSMOD,H.pos))return null;
+  var a=clNums(H.a,AK,0,99),n=clNums(H,['lvl','xp','pts','rep'],0,1e9);
+  if(!a||!n||!clObj(H.s)||!clObj(H.t)||!Array.isArray(H.obj))return null;
+  var arch=ARCH.some(function(x){return x.id===H.arch;})?H.arch:'fin';
+  return {name:clText(H.name,40,'Novato'),pos:H.pos,arch:arch,num:clInt(H.num,0,99,9),sup:clText(H.sup,30,'Estrella Fugaz'),
+    skin:clColor(H.skin,SKINS[1]),hair:clColor(H.hair,'#222222'),hs:clInt(H.hs,0,3,1),age:clInt(H.age,10,999,18),
+    a:a,lvl:clInt(n.lvl,1,1e6,1),xp:n.xp,pts:clInt(n.pts,0,1e6,0),rep:clNum(n.rep,0,100,15),train:AK.indexOf(H.train)>=0?H.train:'sht',tp:clInt(H.tp,0,3,0),
+    s:clCounts(H.s,CL_STATS),t:clCounts(H.t,CL_STATS),
+    obj:clList(H.obj,10,function(o){
+      return clObj(o)&&['g','a','cs','tk','r'].indexOf(o.k)>=0?{k:o.k,n:clNum(o.n,0,1e4,1),t:clText(o.t,80,'Objetivo'),done:!!o.done}:null;
+    })};
+}
+function clFinal(f){
+  if(!clObj(f)||!clTeam(f.h)||!clTeam(f.a)||!clTeam(f.win))return null;
+  return {h:f.h,a:f.a,gh:clInt(f.gh,0,999,0),ga:clInt(f.ga,0,999,0),win:f.win,pens:clObj(f.pens)?clCounts(f.pens,['a','b']):null};
+}
+/* resumen de fin de temporada */
+function clEnd(e,mgr){
+  if(!clObj(e)||(mgr?!clObj(e.obj):!(Array.isArray(e.obj)&&clObj(e.hs))))return null;
+  var o={s:clInt(e.s,1,1e6,1),pos:clInt(e.pos,1,4,4),pts:clInt(e.pts,0,999,0),gf:clInt(e.gf,0,9999,0),gc:clInt(e.gc,0,9999,0),
+    league:!!e.league,cup:!!e.cup,final:clFinal(e.final),lines:[],prize:clNum(e.prize,-1e9,1e9,0),
+    rows:clList(e.rows,4,function(r){return clObj(r)&&clTeam(r.id)?{id:r.id,pj:clInt(r.pj,0,999,0),pts:clInt(r.pts,0,999,0),gf:clInt(r.gf,0,9999,0),gc:clInt(r.gc,0,9999,0)}:null;})};
+  if(mgr){
+    o.obj={ok:!!e.obj.ok,text:clText(e.obj.text,80,'Objetivo de la temporada'),pts:clInt(e.obj.pts,0,999,0)};
+    o.conf=clNum(e.conf,-1000,1000,0);
+  }else{
+    o.obj=clList(e.obj,10,function(x){return clObj(x)?{t:clText(x.t,80,'Objetivo'),done:!!x.done,v:clNum(x.v,0,1e6,0),n:clNum(x.n,0,1e6,0)}:null;});
+    o.xpb=clNum(e.xpb,0,1e6,0);o.rep=clNum(e.rep,-1000,1000,0);o.avg=clNum(e.avg,0,10,6);o.hs=clCounts(e.hs,CL_STATS);
+    o.offers=clList(e.offers,4,function(t){return clTeam(t)?t:null;});
+    o.rk=[0,1,2,3].map(function(i){return clInt(Array.isArray(e.rk)?e.rk[i]:i,0,3,i);});
+  }
+  return o;
+}
+/* devuelve una copia limpia de la carrera, o null si no es una carrera utilizable */
+function carClean(C){
+  if(!clObj(C)||C.v!==1||(C.kind!=='manager'&&C.kind!=='player')||!clTeam(C.club))return null;
+  if(!Array.isArray(C.table)||C.table.length!==4||!C.table.every(clObj)||!Array.isArray(C.boost))return null;
+  if((C.phase!=='league'&&C.phase!=='final'&&C.phase!=='done')||!clIsNum(C.season)||!clIsNum(C.md))return null;
+  if(C.phase==='league'&&!(C.md>=0&&C.md<FIX.length&&C.md===Math.floor(C.md)))return null;
+  var mgr=C.kind==='manager',scorers={};
+  if(clObj(C.scorers))Object.keys(C.scorers).slice(0,300).forEach(function(k){
+    var e=C.scorers[k],n=clText(k,40,'');
+    if(n&&n!=='__proto__'&&clObj(e)&&clTeam(e.t))scorers[n]={t:e.t,g:clInt(e.g,0,1e6,0)};
+  });
+  var D={v:1,kind:C.kind,club:C.club,diff:clInt(C.diff,0,DIFFS.length-1,1),half:clInt(C.half,30,600,120),
+    season:clInt(C.season,1,1e6,1),md:clInt(C.md,0,FIX.length,0),phase:C.phase,
+    table:C.table.map(function(r,i){var o=clCounts(r,['pj','g','e','p','gf','gc','pts']);o.id=i;return o;}),
+    log:clList(C.log,100,function(l){return clObj(l)&&clTeam(l.h)&&clTeam(l.a)?{md:clInt(l.md,0,99,0),h:l.h,a:l.a,gh:clInt(l.gh,0,999,0),ga:clInt(l.ga,0,999,0)}:null;}),
+    scorers:scorers,boost:[0,1,2,3].map(function(i){return clNum(C.boost[i],-.2,.2,0);}),ramp:clNum(C.ramp,0,.2,0),
+    hist:clList(C.hist,500,function(h){return clObj(h)&&clTeam(h.club)?{s:clInt(h.s,1,1e6,1),pos:clInt(h.pos,1,4,4),pts:clInt(h.pts,0,999,0),league:!!h.league,cup:!!h.cup,club:h.club}:null;}),
+    titles:clCounts(C.titles,['liga','final']),fired:!!C.fired,final:clFinal(C.final),end:C.end?clEnd(C.end,mgr):null,
+    nid:clInt(C.nid,0,1e12,1000),xi:clList(C.xi,40,function(x){return clIsNum(x)?x:null;}),made:clNum(C.made,0,1e15,0),
+    rec:clCounts(C.rec,['w','d','l','gf','ga'])};
+  if(D.phase==='done'&&!D.end)return null;
+  if(mgr){
+    if(!clObj(C.mgr)||!Array.isArray(C.pool)||C.pool.length<11||C.pool.length>40||!clHas(FORMS,C.form)||!clHas(TACS,C.tac)||!clHas(TRAINS,C.train)||
+      !clIsNum(C.money)||!clIsNum(C.conf)||!clObj(C.obj)||!clIsNum(C.obj.pts))return null;
+    D.pool=C.pool.map(clPlayer);
+    if(D.pool.indexOf(null)>=0)return null;
+    D.mgr={name:clText(C.mgr.name,40,'Mánager')};D.form=C.form;D.tac=C.tac;D.train=C.train;
+    D.money=clNum(C.money,-1e9,1e9,0);D.conf=clNum(C.conf,0,100,0);
+    D.market=clList(C.market,30,clPlayer);
+    var pts=clInt(C.obj.pts,0,99,9);
+    D.obj={pts:pts,text:clText(C.obj.text,80,'Sumar al menos '+pts+' puntos en la liga')};
+  }else{
+    D.hero=clHero(C.hero);
+    if(!D.hero)return null;
+  }
+  return D;
+}
+
 /* ---------- guardado ---------- */
+var CAR_BAK=CAR_KEY+'_anterior';
 function carSave(C){
   try{localStorage.setItem(CAR_KEY,JSON.stringify(C));return true;}catch(e){return false;}
 }
-function carLoad(){
-  try{var s=localStorage.getItem(CAR_KEY);if(!s)return null;var C=JSON.parse(s);return carValid(C)?C:null;}catch(e){return null;}
+function carRead(key){
+  try{var s=localStorage.getItem(key);return s?carClean(JSON.parse(s)):null;}catch(e){return null;}
 }
-function carValid(C){
-  return !!(C&&C.v===1&&(C.kind==='manager'||C.kind==='player')&&C.club>=0&&C.club<4&&Array.isArray(C.table)&&C.table.length===4&&Array.isArray(C.boost)&&
-    (C.kind==='manager'?Array.isArray(C.pool)&&C.pool.length>=11&&FORMS[C.form]&&TACS[C.tac]&&TRAINS[C.train]:C.hero&&C.hero.a&&POSMOD[C.hero.pos]));
+function carLoad(){return carRead(CAR_KEY);}
+function carBackupLoad(){return carRead(CAR_BAK);}
+function carExists(){try{return !!localStorage.getItem(CAR_KEY);}catch(e){return false;}}
+/* antes de sustituir la carrera se guarda una copia de la que había */
+function carBackup(){
+  try{var s=localStorage.getItem(CAR_KEY);if(s)localStorage.setItem(CAR_BAK,s);}catch(e){}
 }
+/* recupera la copia; la que estaba en uso pasa a ser la copia, así que se puede deshacer */
+function carRestore(){
+  var old=carBackupLoad();if(!old)return null;
+  try{
+    var cur=localStorage.getItem(CAR_KEY);
+    localStorage.setItem(CAR_KEY,JSON.stringify(old));
+    if(cur)localStorage.setItem(CAR_BAK,cur);
+  }catch(e){return null;}
+  return old;
+}
+function carValid(C){return !!carClean(C);}
 function carClear(){try{localStorage.removeItem(CAR_KEY);}catch(e){}}
 function carExport(C){
   var s=JSON.stringify(C);
@@ -452,8 +579,7 @@ function carExport(C){
 function carImport(code){
   try{
     code=String(code||'').replace(/\s+/g,'');
-    if(code.indexOf('SS1.')!==0)return null;
-    var C=JSON.parse(decodeURIComponent(escape(atob(code.slice(4)))));
-    return carValid(C)?C:null;
+    if(code.indexOf('SS1.')!==0||code.length>2e6)return null;
+    return carClean(JSON.parse(decodeURIComponent(escape(atob(code.slice(4))))));
   }catch(e){return null;}
 }
