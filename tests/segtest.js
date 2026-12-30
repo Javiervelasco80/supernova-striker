@@ -194,6 +194,45 @@ const wrap = f => '<!doctype html><html lang="es"><head><meta charset="utf-8"><s
   await p.click('#car-undo'); await wait(p, 100);
   ok(await stored() === 'Carrera B', 'recuperar otra vez vuelve a la que había');
 
+  /* crear otra carrera: se pide confirmación, se guarda copia y no se pierde ni una dañada */
+  const raw = k => p.evaluate(k => localStorage.getItem(k), k);
+  const txt = a => p.textContent('[data-act="' + a + '"]');
+  const menu = async () => { await p.evaluate(() => go('career')); await wait(p, 80); };
+  for (const [open, btn, kind] of [['newm', 'mgo', 'manager'], ['newp', 'pgo', 'player']]) {
+    await p.evaluate(() => localStorage.clear()); await menu();
+    await p.click('.cmode[data-act="' + open + '"]'); await p.click('[data-act="' + btn + '"]'); await wait(p, 100);
+    ok(await p.evaluate(() => scr) === 'chub', kind + ': sin carrera guardada se crea a la primera');
+    const first = await raw('ss_career_v1');
+    await menu(); await p.click('.cmode[data-act="' + open + '"]'); await p.click('[data-act="' + btn + '"]'); await wait(p, 80);
+    ok(await raw('ss_career_v1') === first && /otra vez/.test(await txt(btn)) && await p.evaluate(() => scr) !== 'chub', kind + ': la primera pulsación no sustituye');
+    await menu(); await p.click('.cmode[data-act="' + open + '"]'); await wait(p, 80);
+    ok(await txt(btn) === 'Empezar carrera', kind + ': salir de la pantalla anula la confirmación');
+    await p.click('[data-act="' + btn + '"]'); await p.click('[data-act="' + btn + '"]'); await wait(p, 100);
+    ok(await p.evaluate(() => scr) === 'chub' && await raw('ss_career_v1') !== first, kind + ': la segunda pulsación crea la nueva');
+    ok(await raw('ss_career_v1_anterior') === first, kind + ': la anterior queda copiada');
+  }
+  const good = await raw('ss_career_v1_anterior');
+  await p.evaluate(() => localStorage.setItem('ss_career_v1', 'dañada{')); await menu();
+  ok(/no se puede leer/.test(await p.textContent('#car-sub')), 'avisa de que la carrera guardada no se puede leer');
+  await p.click('.cmode[data-act="newm"]'); await p.click('[data-act="mgo"]'); await wait(p, 80);
+  ok(await raw('ss_career_v1') === 'dañada{', 'una dañada tampoco se pisa a la primera');
+  await p.click('[data-act="mgo"]'); await wait(p, 100);
+  ok(await raw('ss_career_v1_danada') === 'dañada{' && await raw('ss_career_v1_anterior') === good, 'la dañada se aparta sin pisar la copia buena');
+  await p.evaluate(() => { localStorage.removeItem('ss_career_v1_danada'); localStorage.setItem('ss_career_v1', 'rota{'); }); await menu();
+  if (!await p.isVisible('#car-undo')) await p.click('[data-act="bk-toggle"]');
+  await p.click('#car-undo'); await wait(p, 100);
+  ok(await p.evaluate(() => !!carLoad()) && await raw('ss_career_v1_danada') === 'rota{' && await raw('ss_career_v1_anterior') === good, 'recuperar sobre una dañada no estropea la copia');
+  /* sin sitio para la copia no se sustituye nada */
+  const before = await raw('ss_career_v1');
+  await p.evaluate(() => { const set = Storage.prototype.setItem; window.__set = set; Storage.prototype.setItem = function (k, v) { if (k !== 'ss_career_v1' && /^ss_career/.test(k)) throw new Error('lleno'); return set.call(this, k, v); }; });
+  await menu(); await p.click('.cmode[data-act="newm"]'); await p.click('[data-act="mgo"]'); await p.click('[data-act="mgo"]'); await wait(p, 100);
+  ok(await raw('ss_career_v1') === before && await p.evaluate(() => scr) !== 'chub', 'si no se puede copiar, no se crea encima');
+  await menu(); await p.click('[data-act="bk-toggle"]'); if (!await p.isVisible('#car-code')) await p.click('[data-act="bk-toggle"]');
+  await p.fill('#car-code', codes.b); await p.click('#car-imp'); await p.click('#car-imp'); await wait(p, 150);
+  ok(await raw('ss_career_v1') === before, 'si no se puede copiar, tampoco se carga un código encima');
+  await p.evaluate(() => { Storage.prototype.setItem = window.__set; });
+  ok(errs.length === 0, 'errores al sustituir carreras: ' + errs.slice(0, 3).join(' | '));
+
   /* datos guardados estropeados: el juego arranca y abre los menús */
   await p.evaluate(() => { localStorage.clear(); localStorage.setItem('ss_cfg', '{"diff":99,"half":"x","replay":1}'); localStorage.setItem('ss_career_v1', '{"v":1,"kind":"player","club":0,"table":[1,2,3,4],"boost":[],"hero":{"a":{},"pos":"FWD"}}'); });
   await p.reload(); await wait(p, 500);

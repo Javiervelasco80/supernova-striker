@@ -10,6 +10,13 @@ updates:
     ignore:
       # Three.js va aparte: saltar de la r128 exige revisar el 3D a mano
       - dependency-name: three
+  # Claude Code, la herramienta del mantenimiento con IA
+  - package-ecosystem: npm
+    directory: /.github/ia
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 14
   - package-ecosystem: github-actions
     directory: /
     schedule:

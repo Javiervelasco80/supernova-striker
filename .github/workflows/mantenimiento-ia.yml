@@ -36,15 +36,22 @@ jobs:
         if: steps.clave.outputs.si
         with:
           node-version: 24
-      - run: npm install -g @anthropic-ai/claude-code@2.1.352
+      # versión fijada en .github/ia con su suma de comprobación; Dependabot avisa cuando hay otra
+      - name: Instalar Claude Code
         if: steps.clave.outputs.si
+        run: |
+          mkdir "$RUNNER_TEMP/ia"
+          cp .github/ia/package.json .github/ia/package-lock.json "$RUNNER_TEMP/ia/"
+          npm ci --prefix "$RUNNER_TEMP/ia" --no-audit --no-fund
+          echo "$RUNNER_TEMP/ia/node_modules/.bin" >> "$GITHUB_PATH"
+      # solo incidencias abiertas por el dueño: nadie de fuera puede cambiar su texto a última hora
       - name: Pedidos aprobados por el dueño
         if: steps.clave.outputs.si
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p .pedidos
-          gh issue list --repo "$GITHUB_REPOSITORY" --state open --label aprobado --limit 3 --json number,title,body > .pedidos/pedidos.json
+          gh issue list --repo "$GITHUB_REPOSITORY" --state open --label aprobado --author "$GITHUB_REPOSITORY_OWNER" --limit 3 --json number,title,body > .pedidos/pedidos.json
       - name: Claude
         if: steps.clave.outputs.si
         env:
@@ -122,6 +129,9 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$rama"
           git apply --index "$RUNNER_TEMP/parche/cambios.patch"
+          # se vuelve a comprobar aquí: el trabajo anterior ha ejecutado código propuesto por la IA
+          fuera=$(git diff --cached --name-only --no-renames | grep -v '^src/' || true)
+          if [ -n "$fuera" ]; then printf 'La propuesta toca archivos fuera de src/ y se descarta:\n%s\n' "$fuera"; exit 1; fi
           git commit -m "Propuesta de mantenimiento automático"
           git push origin "$rama"
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$rama?expand=1"

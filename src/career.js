@@ -546,7 +546,7 @@ function carClean(C){
 }
 
 /* ---------- guardado ---------- */
-var CAR_BAK=CAR_KEY+'_anterior';
+var CAR_BAK=CAR_KEY+'_anterior',CAR_BAD=CAR_KEY+'_danada';
 function carSave(C){
   try{localStorage.setItem(CAR_KEY,JSON.stringify(C));return true;}catch(e){return false;}
 }
@@ -556,17 +556,21 @@ function carRead(key){
 function carLoad(){return carRead(CAR_KEY);}
 function carBackupLoad(){return carRead(CAR_BAK);}
 function carExists(){try{return !!localStorage.getItem(CAR_KEY);}catch(e){return false;}}
-/* antes de sustituir la carrera se guarda una copia de la que había */
+/* antes de sustituir la carrera se guarda una copia de la que había; si no se puede leer,
+   se aparta sin pisar la copia buena. Devuelve false si había carrera y no se ha podido copiar */
 function carBackup(){
-  try{var s=localStorage.getItem(CAR_KEY);if(s)localStorage.setItem(CAR_BAK,s);}catch(e){}
+  var s;
+  try{s=localStorage.getItem(CAR_KEY);}catch(e){return true;}
+  if(!s)return true;
+  try{localStorage.setItem(carLoad()?CAR_BAK:CAR_BAD,s);return true;}catch(e){return false;}
 }
 /* recupera la copia; la que estaba en uso pasa a ser la copia, así que se puede deshacer */
 function carRestore(){
   var old=carBackupLoad();if(!old)return null;
   try{
-    var cur=localStorage.getItem(CAR_KEY);
+    var cur=localStorage.getItem(CAR_KEY),dest=carLoad()?CAR_BAK:CAR_BAD;
     localStorage.setItem(CAR_KEY,JSON.stringify(old));
-    if(cur)localStorage.setItem(CAR_BAK,cur);
+    if(cur)localStorage.setItem(dest,cur);
   }catch(e){return null;}
   return old;
 }

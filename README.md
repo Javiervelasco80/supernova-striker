@@ -24,9 +24,9 @@ La partida de carrera se guarda en cada web por separado. Para traerla desde otr
 Las pruebas encuentran fallos, pero no los arreglan. Para arreglarlos tienes dos caminos:
 
 - **Gratis:** en el juego, pulsa «¿Algo falla?», copia el informe y pégalo en un chat con Claude.
-- **Automático (de pago):** en **Settings → Secrets and variables → Actions**, añade `ANTHROPIC_API_KEY` con una clave de [console.anthropic.com](https://console.anthropic.com) (se factura aparte de claude.ai; cada ejecución tiene un tope de 1 USD). Crea la etiqueta `aprobado` y pónsela a las incidencias que quieras que se arreglen. El resultado llega como una rama para que la revises; no se publica sola.
+- **Automático (de pago):** en **Settings → Secrets and variables → Actions**, añade `ANTHROPIC_API_KEY` con una clave de [console.anthropic.com](https://console.anthropic.com) (se factura aparte de claude.ai; cada ejecución tiene un tope de 1 USD). Crea la etiqueta `aprobado`. La IA solo lee incidencias **abiertas por ti** que tengan esa etiqueta. El resultado llega como una rama para que la revises; no se publica sola.
 
-Pon `aprobado` solo a incidencias que hayas leído: cualquiera puede escribir una en un repositorio público.
+Si el fallo lo cuenta un jugador, léelo y abre tú una incidencia copiando el texto: cualquiera puede escribir en un repositorio público, así que la IA no lee las de otras personas.
 
 GitHub pausa las tareas programadas si el repositorio pasa 60 días sin cambios. Se reactivan desde la pestaña Actions.
 

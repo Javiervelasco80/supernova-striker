@@ -1,6 +1,6 @@
 /* ===== ui 3: carrera (menú, creación, panel, partidos, temporada y guardado) ===== */
 var car=null,carFx=null,carRep=null,carSimF=false,saveWarned=false;
-var cst={tab:'inicio',bk:false,del:false,imp:false,pick:null};
+var cst={tab:'inicio',bk:false,del:false,imp:false,ow:false,pick:null};
 var cm={name:'',club:0,diff:1,half:120};
 var cp={name:'',pos:'FWD',arch:'fin',num:9,sup:'Estrella Fugaz',skin:'#e8b88a',hair:'#c49a55',hs:1,alloc:{},club:0,diff:1,half:120};
 var HAIRS=['#17120f','#3b2618','#6b4226','#c49a55','#d3b273','#9a4a22','#8a5a2e','#b9b7b4'];
@@ -41,7 +41,8 @@ function drawFaceTo(cv,H,ti){
 /* ---------- menú de carrera ---------- */
 function renderCareerMenu(){
   var sv=carLoad(),el=$('car-cont');
-  $('car-sub').textContent=sv?'Tienes una carrera guardada. Empezar una nueva la sustituye.':'Elige cómo quieres vivir el fútbol Supernova.';
+  $('car-sub').textContent=sv?'Tienes una carrera guardada. Si empiezas otra la sustituye, y se guarda una copia.':
+    carExists()?'Hay una carrera guardada que no se puede leer. Si creas otra, la dañada se guarda aparte en este navegador.':'Elige cómo quieres vivir el fútbol Supernova.';
   if(sv){
     var T=TEAMS[sv.club],who=sv.kind==='manager'?'Mánager '+(sv.mgr&&sv.mgr.name||''):(sv.hero.name||'')+' · '+POSN[sv.hero.pos];
     el.innerHTML='<div class="cpanel hl"><div class="tk">'+kitSvg(T,40)+'<div><strong>'+esc(who)+'</strong><small>'+esc(T.name)+' · Temporada '+(+sv.season||1)+'</small></div></div>'+
@@ -78,7 +79,8 @@ function clickCareer(el,d){
     var imp=carImport($('car-code').value);
     if(!imp){cst.imp=false;toast('Ese código no es válido.');renderCareerMenu();return;}
     if(!cst.imp&&carExists()){cst.imp=true;sfx('ui');renderCareerMenu();return;}
-    cst.imp=false;carBackup();car=imp;carSaveNow();cst.tab='inicio';cst.bk=false;toast('Carrera cargada');go(imp.fired||imp.phase==='done'?'cseason':'chub');return;
+    cst.imp=false;if(!carBackup()){toast(CAR_NOCOPY);renderCareerMenu();return;}
+    car=imp;carSaveNow();cst.tab='inicio';cst.bk=false;toast('Carrera cargada');go(imp.fired||imp.phase==='done'?'cseason':'chub');return;
   }
   if(a==='bk-undo'){
     cst.imp=false;
@@ -87,8 +89,21 @@ function clickCareer(el,d){
   }
 }
 
+/* ---------- sustituir la carrera guardada ---------- */
+var CAR_NOCOPY='No se pudo copiar tu carrera. Bórrala en el menú de carrera antes de empezar otra.';
+function owReset(screen,act){cst.ow=false;$(screen).querySelector('[data-act="'+act+'"]').textContent='Empezar carrera';}
+/* crear una carrera pisa la guardada: se pide pulsar dos veces y antes se guarda una copia */
+function owConfirm(el){
+  if(!carExists())return true;
+  if(!cst.ow){cst.ow=true;el.textContent='Pulsa otra vez para sustituir tu carrera';sfx('ui');return false;}
+  cst.ow=false;el.textContent='Empezar carrera';
+  if(carBackup())return true;
+  toast(CAR_NOCOPY);return false;
+}
+
 /* ---------- crear mánager ---------- */
 function enterNewM(){
+  owReset('s-cnewm','mgo');
   cm.name=randName().slice(0,16);cm.club=0;cm.diff=cfg.diff;cm.half=cfg.half;
   $('cm-name').value=cm.name;renderNewM();
 }
@@ -104,6 +119,7 @@ function clickNewM(el,d){
   if(a==='back'){go('career');return;}
   if(a==='rname'){cm.name=randName().slice(0,16);$('cm-name').value=cm.name;sfx('ui');return;}
   if(a==='mgo'){
+    if(!owConfirm(el))return;
     var nm=cleanName($('cm-name').value,16)||'Mánager';
     car=carNewManager(nm,cm.club,cm.diff,cm.half);cst.tab='inicio';carSaveNow();go('chub');toast('Carrera creada: '+TEAMS[car.club].name);return;
   }
@@ -118,6 +134,7 @@ function clickNewM(el,d){
 function cpAttrs(){return carHeroAttrs(cp.pos,cp.arch,cp.alloc);}
 function cpLeft(){var s=0;AK.forEach(function(k){s+=cp.alloc[k]||0;});return 8-s;}
 function enterNewP(){
+  owReset('s-cnewp','pgo');
   cp.name=randName().slice(0,16);cp.sup=SUPNAMES[Math.floor(Math.random()*SUPNAMES.length)];
   cp.pos='FWD';cp.arch='fin';cp.num=9;cp.alloc={};cp.skin=SKINS[1];cp.hair=HAIRS[3];cp.hs=1;cp.club=0;cp.diff=cfg.diff;cp.half=cfg.half;
   $('cp-name').value=cp.name;$('cp-sup').value=cp.sup;renderNewP();
@@ -151,6 +168,7 @@ function clickNewP(el,d){
   if(a==='rname'){cp.name=randName().slice(0,16);$('cp-name').value=cp.name;sfx('ui');return;}
   if(a==='rsup'){cp.sup=SUPNAMES[Math.floor(Math.random()*SUPNAMES.length)];$('cp-sup').value=cp.sup;sfx('ui');return;}
   if(a==='pgo'){
+    if(!owConfirm(el))return;
     var nm=cleanName($('cp-name').value,16)||'Novato',sp=cleanName($('cp-sup').value,22)||'Estrella Fugaz';
     car=carNewPlayer({name:nm,pos:cp.pos,arch:cp.arch,num:cp.num,sup:sp,skin:cp.skin,hair:cp.hair,hs:cp.hs,alloc:cp.alloc},cp.club,cp.diff,cp.half);
     cst.tab='inicio';carSaveNow();go('chub');toast('Carrera creada: '+nm);return;
