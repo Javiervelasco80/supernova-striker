@@ -2,6 +2,7 @@
 """Une los archivos de src/ en dist/index.html (la web) y dist/fragment.html (solo el contenido)."""
 import base64
 import hashlib
+import json
 import os
 import re
 
@@ -32,13 +33,20 @@ RANGES = {
 
 def font_css():
     css = []
-    for family, weight in (('Bungee', 400), ('Rajdhani', 500), ('Rajdhani', 600), ('Rajdhani', 700)):
+    for family, weight in (('Rajdhani', 500), ('Rajdhani', 600), ('Rajdhani', 700)):
         for subset, rng in RANGES.items():
             name = '%s-%s-%d-normal.woff2' % (family.lower(), subset, weight)
             with open(os.path.join(ROOT, 'vendor', 'fonts', name), 'rb') as f:
                 data = b64(f.read())
             css.append("@font-face{font-family:'%s';font-style:normal;font-weight:%d;font-display:swap;"
                        "src:url(data:font/woff2;base64,%s) format('woff2');unicode-range:%s}" % (family, weight, data, rng))
+    # Rajdhani no trae cifras tabulares: estas son las mismas cifras con anchura fija, y al ir después
+    # sustituyen a las originales solo en U+0030-0039, para que marcador y cronómetro no tiemblen
+    for weight in (500, 600, 700):
+        with open(os.path.join(ROOT, 'vendor', 'fonts', 'rajdhani-digits-%d.woff2' % weight), 'rb') as f:
+            data = b64(f.read())
+        css.append("@font-face{font-family:'Rajdhani';font-style:normal;font-weight:%d;font-display:swap;"
+                   "src:url(data:font/woff2;base64,%s) format('woff2');unicode-range:U+0030-0039}" % (weight, data))
     return '\n'.join(css)
 
 
@@ -51,10 +59,14 @@ def policy(page):
             "base-uri 'none'; form-action 'none'" % ' '.join(allowed))
 
 
+# colores y ajustes de imagen en un único sitio: se reparten a la hoja de estilos (--t-*) y al código (THEME)
+theme = json.loads(read('theme.json'))
+tokens = ':root{%s}' % ''.join('--t-%s:%s;' % item for item in theme['color'].items())
 fragment = read('template.html')
+fragment = fragment.replace('/*BROADCAST*/', tokens + '\n' + read('broadcast.css'))
 fragment = fragment.replace('/*LOGIC*/', join('logic1.js', 'logic2.js', 'logic3.js', 'career.js', 'weekly.js'))
-fragment = fragment.replace('/*RENDER*/', join('render1.js', 'render2.js', 'render3d.js'))
-fragment = fragment.replace('/*UI*/', join('ui1.js', 'music.js', 'ui2.js', 'ui3.js', 'ui4.js'))
+fragment = fragment.replace('/*RENDER*/', 'var THEME=%s;\n' % json.dumps(theme) + join('render1.js', 'render2.js', 'render3d.js', 'render3d_fx.js'))
+fragment = fragment.replace('/*UI*/', join('ui1.js', 'music.js', 'ui2.js', 'ui3.js', 'ui4.js', 'broadcast.js'))
 fragment = fragment.replace('/*FONTS*/', font_css())
 
 # <title> y <meta> del principio van en el <head> de la web

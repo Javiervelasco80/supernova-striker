@@ -252,8 +252,10 @@ const wrap = f => '<!doctype html><html lang="es"><head><meta charset="utf-8"><s
   const three = THREE_FILE ? fs.readFileSync(THREE_FILE) : null;
   if (!three) console.log('  aviso: sin THREE_JS no se comprueba el 3D');
   p = await mk(page, three || Buffer.from(''));
-  const fonts = await p.evaluate(async () => (await Promise.all(['400 16px Bungee', '500 16px Rajdhani', '600 16px Rajdhani', '700 16px Rajdhani'].map(f => document.fonts.load(f, 'Aáñ').then(l => l.length > 0, () => false)))));
+  const fonts = await p.evaluate(async () => (await Promise.all(['500 16px Rajdhani', '600 16px Rajdhani', '700 16px Rajdhani'].map(f => document.fonts.load(f, 'Aáñ').then(l => l.length > 0, () => false)))));
   ok(fonts.every(Boolean), 'las fuentes propias cargan: ' + fonts);
+  const digits = await p.evaluate(async () => { await document.fonts.load('700 100px Rajdhani', '0123456789'); const c = document.createElement('canvas').getContext('2d'); c.font = '700 100px Rajdhani'; return new Set([...'0123456789'].map(d => c.measureText(d).width)).size; });
+  ok(digits === 1, 'las cifras tienen todas la misma anchura: ' + digits + ' anchuras distintas');
   await p.click('#btn-quick'); await wait(p, 100); await p.click('#btn-sel-go'); await wait(p, 1500);
   if (three) ok(await p.evaluate(() => typeof THREE !== 'undefined' && G3.on && G3.ok === true), 'el 3D funciona con la comprobación de integridad');
   await p.evaluate(() => go('title')); await p.click('#btn-career'); await wait(p, 100);

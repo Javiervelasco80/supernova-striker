@@ -1,0 +1,2 @@
+rajdhani-digits-{500,600,700}.woff2: versión modificada de Rajdhani (solo las cifras 0-9, con anchura fija),
+publicada bajo la misma licencia OFL 1.1 (LICENSE-Rajdhani.txt) con el nombre «SS Digits».

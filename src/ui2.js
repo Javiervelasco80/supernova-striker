@@ -207,6 +207,8 @@ function navMove(dir){
     var sc=prim+sec*2.5+cen*0.05;if(sc<bs){bs=sc;best=el;}
   }
   if(!best&&(dir==='d'||dir==='u')){var ix=items.indexOf(cur);best=dir==='d'?items[ix+1]:items[ix-1];}
+  /* en el título, abajo desde «Partido rápido» va a la primera tarjeta de modo, como cuando el menú era una lista */
+  if(dir==='d'&&cur.id==='btn-quick'&&items.indexOf($('btn-weekly'))>=0)best=$('btn-weekly');
   if(best){navFocus(best);sfx('ui');}
 }
 function navActivate(root){
@@ -316,7 +318,7 @@ function init(){
   $('s-title').addEventListener('click',function(e){var tb=e.target.closest('button');if(tb&&tb.id!=='btn-mute'&&tb.id!=='btn-music'&&tb.id!=='btn-gfx')ui.lastTitle=tb.id;},true);
   setupTouch();initInput();careerInit();extrasInit();
   go('title');
-  if(document.fonts&&document.fonts.load){try{document.fonts.load('400 40px Bungee');document.fonts.load('700 20px Rajdhani');}catch(e){}}
+  if(document.fonts&&document.fonts.load){try{document.fonts.load('700 20px Rajdhani');}catch(e){}}
   requestAnimationFrame(function(ts){lastT=ts;frame(ts);});
 }
 window.addEventListener('DOMContentLoaded',init);

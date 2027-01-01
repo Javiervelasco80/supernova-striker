@@ -288,8 +288,8 @@ function render(dt){
   gfxScene(CTX,W,fr,tt,dt,ui,replay);
   if(replay){
     CTX.fillStyle='rgba(0,0,0,.18)';for(var yy=0;yy<CH;yy+=4)CTX.fillRect(0,yy,CW,1.5);
-    CTX.fillStyle='rgba(8,10,24,.85)';rr(CTX,CW/2-170,24,340,46,10);CTX.fill();
-    CTX.fillStyle='#ff4d6d';CTX.beginPath();CTX.arc(CW/2-138,47,7,0,6.3);CTX.fill();
+    glassPanel(CTX,CW/2-170,24,340,46);
+    CTX.fillStyle=THEME.color.magenta;CTX.beginPath();CTX.arc(CW/2-138,47,7,0,6.3);CTX.fill();
     txt(CTX,'REPETICIÓN',CW/2-118,47,28,'#fff','left');
     txt(CTX,skipHint(),CW/2,CH-34,18,'#cfd8ff','center','600',3);
   }else if(cine){drawCine(CTX,W,tt);}

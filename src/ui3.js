@@ -265,7 +265,7 @@ function mPlantilla(C){
   return h+'<small>Plantilla '+C.pool.length+'/18. «Titular» obliga a que juegue; «Descanso» lo deja fuera del once. La forma baja al jugar y se recupera en el banquillo.</small></div>';
 }
 function pitchSvg(C,x){
-  var F=FORMS[C.form],RC={GK:'#ffd23f',DEF:'#35c8ff',MID:'#35e08a',FWD:'#ff4d6d'};
+  var F=FORMS[C.form],RC={GK:'#b5179e',DEF:'#00d4ff',MID:'#6ce518',FWD:'#e11d8f'};
   var s='<svg class="pitch" viewBox="0 0 300 190" role="img" aria-label="Alineación"><g fill="none" stroke="rgba(255,255,255,.28)" stroke-width="1.5"><rect x="6" y="6" width="288" height="178"/><line x1="150" y1="6" x2="150" y2="184"/><circle cx="150" cy="95" r="24"/><rect x="6" y="52" width="38" height="86"/><rect x="256" y="52" width="38" height="86"/></g>';
   F.forEach(function(f,i){
     var sl=x.slots[i],p=sl&&sl.p;if(!p)return;

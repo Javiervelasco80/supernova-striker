@@ -47,7 +47,7 @@ const waitEnd = p => p.waitForFunction(() => !document.getElementById('o-end').h
   console.log('A. teclado + mánager');
   let p = await mk({}, 'A');
   ok(await p.evaluate(() => !!document.getElementById('btn-career')), 'el título tiene el botón Carrera');
-  await key(p, 'ArrowDown'); await key(p, 'ArrowDown'); await key(p, 'ArrowDown'); await key(p, 'ArrowDown');
+  await key(p, 'ArrowDown'); await key(p, 'ArrowDown'); await key(p, 'ArrowRight'); await key(p, 'ArrowRight'); // tarjetas en fila
   ok(await foc(p) === 'btn-career', 'flechas llegan a Carrera: ' + await foc(p));
   await key(p, 'Enter'); await wait(p, 150);
   ok((await S(p)).scr === 'career', 'Intro abre el menú de carrera');
@@ -159,7 +159,7 @@ const waitEnd = p => p.waitForFunction(() => !document.getElementById('o-end').h
   // continuar tras recargar
   await p.reload(); await wait(p, 350);
   await p.click('#btn-career'); await wait(p, 150);
-  ok(await p.evaluate(() => /Continuar carrera/.test(document.getElementById('car-cont').innerText)), 'tras recargar aparece "Continuar carrera"');
+  ok(await p.evaluate(() => /Continuar carrera/i.test(document.getElementById('car-cont').innerText)), 'tras recargar aparece "Continuar carrera"');
   await p.click('#car-cont [data-act="cont"]'); await wait(p, 200);
   s = await S(p);
   ok(s.scr === 'chub' && s.season === seasonBefore + 1 && s.kind === 'manager', 'continuar recupera la carrera guardada: ' + JSON.stringify(s));
@@ -262,8 +262,8 @@ const waitEnd = p => p.waitForFunction(() => !document.getElementById('o-end').h
   await p.evaluate(() => { __pad.connected = true; }); await wait(p, 200);
   await pad(p, 0); await wait(p, 100); // A despierta el modo mando
   ok(await foc(p) === 'btn-quick', 'el mando enfoca el primer botón: ' + await foc(p));
-  await pad(p, 13); await pad(p, 13); await pad(p, 13);
-  ok(await foc(p) === 'btn-career', 'cruceta abajo ×3 llega a Carrera: ' + await foc(p));
+  await pad(p, 13); await pad(p, 15); await pad(p, 15);
+  ok(await foc(p) === 'btn-career', 'cruceta abajo y derecha ×2 llega a Carrera: ' + await foc(p));
   await pad(p, 0); await wait(p, 150);
   ok((await S(p)).scr === 'career', 'A abre Carrera');
   await pad(p, 0); await wait(p, 150);

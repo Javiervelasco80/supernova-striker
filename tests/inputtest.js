@@ -42,7 +42,7 @@ const pad = async (p, n, ms = 110) => { await p.evaluate(n => { __pad.buttons[n]
   ok(s.mode === 'kbd' && s.touchDisp === 'none', 'arranca en modo teclado y sin controles táctiles (' + s.mode + ',' + s.touchDisp + ')');
   await key(p, 'ArrowDown');
   ok(await focusId(p) === 'btn-quick', 'flecha abajo enfoca "Partido rápido": ' + await focusId(p));
-  await key(p, 'ArrowDown'); await key(p, 'ArrowDown'); await key(p, 'ArrowDown'); await key(p, 'ArrowDown');
+  await key(p, 'ArrowDown'); await key(p, 'ArrowRight'); await key(p, 'ArrowRight'); await key(p, 'ArrowRight'); // tarjetas en fila
   ok(await focusId(p) === 'btn-controls', 'navega hasta "Controles" (Reto, Copa, Carrera, Controles): ' + await focusId(p));
   await key(p, 'Enter'); await wait(p, 150);
   ok((await st(p)).scr === 'controls', 'Intro abre Controles');

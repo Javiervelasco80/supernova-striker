@@ -1,0 +1,11 @@
+{
+  "color": {
+    "bg0": "#050816", "bg1": "#0A1030",
+    "blue": "#0033FF", "blue2": "#1D4ED8",
+    "cyan": "#00D4FF", "neon": "#00F5FF",
+    "violet": "#6D28D9", "magenta": "#E11D8F", "fuchsia": "#B5179E",
+    "lime": "#6CE518", "white": "#FFFFFF", "light": "#E8F1FF",
+    "glass": "rgba(10,12,24,0.72)"
+  },
+  "render": { "fov": 32, "exposure": 0.85, "bloomThreshold": 1.05, "bloomIntensity": 0.4 }
+}
